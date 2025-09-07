@@ -1,0 +1,106 @@
+todo Показать все книги
+SELECT * FROM books
+
+todo Показать всех авторов
+SELECT * FROM authors
+
+todo Показать все категории
+SELECT * FROM categories
+
+todo Показать всех пользователей
+SELECT * FROM users
+
+------------------------
+
+todo Найти книги определенного года издания
+SELECT * FROM books WHERE published_year = 1937
+
+todo Найти книги с доступными экземплярами
+SELECT * FROM books WHERE available_copies > 0
+
+todo Найти авторов по имени
+SELECT * FROM authors WHERE first_name LIKE '%George%';
+
+todo Найти пользователей зарегистрированных после определенной даты
+SELECT * FROM users WHERE registration_date > '2025-01-01'
+
+------------------------
+
+todo Показать книги с их категориями
+SELECT b.title, b.isbn, b.published_year, c.name as category_name, c.description
+FROM books b
+JOIN categories c ON b.category_id = c.id
+
+todo Показать книги с их авторами
+SELECT b.title, b.isbn, a.first_name, a.last_name
+FROM books b
+JOIN book_authors ba ON b.id = ba.book_id
+JOIN authors a ON ba.author_id = a.id
+
+------------------------
+
+todoПодсчитать количество книг в каждой категории
+SELECT c.name, COUNT(b.id) as books_count
+FROM categories c
+LEFT JOIN books b ON c.id = b.category_id
+GROUP BY c.id, c.name
+ORDER BY books_count DESC
+
+todo Найти автора с наибольшим количеством книг
+SELECT a.first_name, a.last_name, COUNT(ba.book_id) as books_count
+FROM authors a
+JOIN book_authors ba ON a.id = ba.author_id
+GROUP BY a.id, a.first_name, a.last_name
+ORDER BY books_count DESC
+
+------------------------
+
+todo Найти книги в категории с наибольшим количеством книг
+SELECT * FROM books
+WHERE category_id = (
+    SELECT category_id
+    FROM books
+    GROUP BY category_id
+    ORDER BY COUNT(*) DESC
+    LIMIT 1
+)
+
+------------------------
+
+todo Топ-2 самых популярных книг (по количеству займов)
+SELECT
+    b.title,
+    b.isbn,
+    COUNT(br.id) as borrow_count,
+    STRING_AGG(a.first_name || ' ' || a.last_name, ', ') as authors
+FROM books b
+LEFT JOIN borrowings br ON b.id = br.book_id
+LEFT JOIN book_authors ba ON b.id = ba.book_id
+LEFT JOIN authors a ON ba.author_id = a.id
+GROUP BY b.id, b.title, b.isbn
+ORDER BY borrow_count DESC
+LIMIT 2
+
+todo Книги и их доступность
+SELECT
+    b.title,
+    b.total_copies,
+    b.available_copies,
+    (b.total_copies - b.available_copies) as borrowed_copies,
+    ROUND((b.available_copies::decimal / b.total_copies) * 100, 2) as availability_percent
+FROM books b
+ORDER BY availability_percent ASC
+
+------------------------
+
+todo Авторы и количество их доступных книг
+SELECT
+    a.first_name || ' ' || a.last_name as author_name,
+    COUNT(b.id) as total_books,
+    SUM(b.available_copies) as available_copies,
+    SUM(b.total_copies) as total_copies
+FROM authors a
+JOIN book_authors ba ON a.id = ba.author_id
+JOIN books b ON ba.book_id = b.id
+GROUP BY a.id, a.first_name, a.last_name
+ORDER BY total_books DESC
